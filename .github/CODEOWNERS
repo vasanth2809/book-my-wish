@@ -1,0 +1,6 @@
+
+# Both reviewers are authorized to approve all repository changes
+* @vasanth2809 @Haripraveen-Chenna
+
+# Protect the CODEOWNERS configuration itself
+/.github/CODEOWNERS @vasanth2809 @Haripraveen-Chenna
