@@ -1,6 +1,6 @@
 # Booking Control Deck design
 
-The Control Deck helps one person prepare for a ticket drop, choose seats within a preset, and take over the same browser from a phone or laptop. It runs on an existing Mac with no LLM or paid infrastructure dependency. The first release uses a simulated ticketing site. For live use, the deck schedules reminders and opens the official booking page for manual use. Live inventory alerts require a platform-authorized source with documented usage limits. [BookMyShow purchase policy](https://in.bookmyshow.com/static/terms-and-conditions/) · [District terms](https://www.district.in/policies/terms-of-service/)
+The Control Deck helps one person prepare for a ticket drop, choose seats within a preset, and take over the same browser from a phone or laptop. It runs on an existing Mac with no LLM or paid infrastructure dependency. The first release uses a simulated ticketing site. The deck schedules reminders and opens the official booking page. [BookMyShow purchase policy](https://in.bookmyshow.com/static/terms-and-conditions/) · [District terms](https://www.district.in/policies/terms-of-service/)
 
 ## User flow
 
