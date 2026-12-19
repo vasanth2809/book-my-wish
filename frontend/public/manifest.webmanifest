@@ -1,0 +1,19 @@
+{
+  "name": "Book My Wish",
+  "short_name": "Wish",
+  "description": "Booking handoff control deck and mobile takeover simulator.",
+  "start_url": "/runs/demo-01",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#101112",
+  "theme_color": "#101112",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
