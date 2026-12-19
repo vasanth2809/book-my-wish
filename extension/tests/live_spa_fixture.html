@@ -1,0 +1,29 @@
+<!doctype html><html><head><title>BookMyShow fixture</title></head><body><main id="app"></main><div id="portal"></div><script>
+const app = document.querySelector('#app'), portal = document.querySelector('#portal');
+const counts = window.counts = {}; const count = x => counts[x] = (counts[x] || 0) + 1;
+const params = new URLSearchParams(location.search); let selected = [];
+function path(p) { history.pushState({}, '', p + location.search); }
+function seats() {
+ path('/movies/hyderabad/seat-layout/ET123456/TEST/123/20261221'); portal.innerHTML = ''; selected = [];
+ app.innerHTML = '<h1>Test Cinema</h1><select aria-label="category"><option>Select Category</option><option>Executive - ₹295.00</option></select><select aria-label="row"><option>Select Row</option><option value="A">Executive Row A</option><option value="H">Executive Row H</option></select><div id="seats"></div><button id="underlay">Pay ₹590</button><div aria-label="Proceed to pay for selected seats"><button id="pay">Pay ₹590</button></div>';
+ const grid = document.querySelector('#seats');
+ const [category, row] = app.querySelectorAll('select');
+ category.onchange = () => count('category');
+ row.onchange = () => {count('row'); setTimeout(renderSeats, 5);};
+ // The portal follows a large rendered seat map, as on a busy real page.
+ for (let i=0;i<600;i++) { const el=document.createElement('span'); el.textContent='Unavailable seating area '+i+' '.repeat(20); grid.append(el); }
+ const controls = document.createElement('div'); grid.append(controls);
+ function renderSeats() { controls.replaceChildren();
+ if (row.value !== 'H' || !category.value.startsWith('Executive')) return; for (const n of ['H04','H05']) { let el=document.createElement('button'); el.setAttribute('aria-label',`Select seat ${n} in row H Executive ₹295 available`); el.setAttribute('aria-pressed',String(selected.includes(n))); el.onclick=()=>{count('seat-'+n); selected.push(n); setTimeout(renderSeats, 5);}; controls.append(el); } }
+ renderSeats();
+ document.querySelector('#underlay').onclick=()=>count('wrongPay');
+ document.querySelector('#pay').onclick=()=>{ count('pay'); terms(); };
+}
+function terms() { portal.innerHTML='<div><h2>Terms and Conditions</h2><button id="accept">Accept</button></div>'; document.querySelector('#accept').onclick=()=>{count('terms'); portal.innerHTML=''; setTimeout(()=>{app.textContent='Confirming your seats!'; setTimeout(food,10);},15);}; }
+function food() {portal.innerHTML=''; app.innerHTML='<h1>Grab a bite</h1><button id="skip">Skip</button>'; document.querySelector('#skip').onclick=()=>{count('food'); contact();};}
+function contact() {path('/order-summary/ET123456/TEST'); app.innerHTML='<h1>Contact details</h1><label>Email <input type="email" value="fixture@example.test"></label><label>Phone <input type="tel" value="9999999999"></label><button id="continue">Submit</button>'; if (params.has('emptyContact')) document.querySelector('input[type=email]').value=''; document.querySelector('#continue').onclick=()=>{count('contact'); payment();};}
+function payment() {app.innerHTML=`<h1>Payment options</h1><p>Seats: ${params.has('mismatch') ? 'H04, H06' : 'H04, H05'}</p><p>Amount payable ₹${params.has('overBudget') ? '5000' : '650'}</p><label><input type="radio" name="payment">UPI</label><label><input type="radio" name="payment">Card</label>`;}
+function quantity() {path('/movies/hyderabad/seat-layout/ET123456/TEST/123/20261221'); app.textContent='Loading'.repeat(3500); portal.innerHTML='<div><h2>How many seats?</h2><button aria-pressed="false" id="one">1</button><button aria-pressed="false" id="two">2</button><button id="select">Select Seats</button></div>'; document.querySelector('#two').onclick=()=>{count('quantity'); setTimeout(()=>document.querySelector('#two')?.setAttribute('aria-pressed','true'),60);}; document.querySelector('#select').onclick=()=>{count('select'); setTimeout(seats,60);}; }
+app.innerHTML='<h1>Test Cinema</h1><section><a href="/movies/test-film/ET123456">Test Film</a><button data-showtime="1900" id="show">07:00 PM</button></section>';
+document.querySelector('#show').onclick=e=>{e.preventDefault(); count('show'); quantity();};
+</script></body></html>

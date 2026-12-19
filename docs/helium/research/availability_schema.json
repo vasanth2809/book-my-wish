@@ -1,0 +1,249 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bookmywish.local/schemas/availability-event-v1.schema.json",
+  "title": "Book My Wish AvailabilityEvent v1",
+  "description": "Typed availability event emitted by a live watcher to the hybrid booking engine (Astra). Does not represent or guarantee a seat hold.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "eventId",
+    "dedupKey",
+    "sequence",
+    "eventType",
+    "sourceType",
+    "sourceTimestampIso",
+    "observedAtIso",
+    "freshness",
+    "maxAgeMs",
+    "platform",
+    "city",
+    "venue",
+    "movie",
+    "screening",
+    "availability",
+    "presetMatch",
+    "officialRef",
+    "holdClaimed"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "eventId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Globally unique idempotency ID for this emitted event (stable across retries)."
+    },
+    "dedupKey": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Canonical screening key across sources: platform|city|venueId|screeningKey."
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Strictly increasing per-(sourceType, dedupKey) sequence number assigned by the watcher."
+    },
+    "priorEventId": {
+      "type": ["string", "null"],
+      "description": "Event ID of the immediately preceding comparable snapshot used for delta computation, or null."
+    },
+    "eventType": {
+      "type": "string",
+      "enum": [
+        "NEW_SHOW",
+        "SHOW_SELECTABLE",
+        "COUNT_CHANGED",
+        "SEATS_NEWLY_AVAILABLE",
+        "SNAPSHOT_INVALIDATED",
+        "CONFLICT_DETECTED",
+        "SOURCE_STATUS"
+      ]
+    },
+    "sourceType": {
+      "type": "string",
+      "enum": [
+        "APPROVED_PUSH_FEED",
+        "APPROVED_POLLING_API",
+        "BROWSER_EXTENSION_DOM",
+        "PUBLIC_LISTING_HTTP_PREFLIGHT",
+        "OFFICIAL_USER_ALERT",
+        "SYNTHETIC_SIMULATOR"
+      ]
+    },
+    "sourceTimestampIso": {
+      "type": ["string", "null"],
+      "format": "date-time",
+      "description": "Authoritative timestamp reported by the source (HTTP Date, API field, webhook timestamp), or null if absent."
+    },
+    "observedAtIso": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Local UTC wall-clock timestamp when the watcher observed or parsed the source snapshot."
+    },
+    "freshness": {
+      "type": "string",
+      "enum": ["FRESH", "STALE", "UNKNOWN"]
+    },
+    "maxAgeMs": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Maximum allowed age in milliseconds before Astra must treat this event as stale."
+    },
+    "platform": {
+      "type": "string",
+      "enum": ["bookmyshow", "district", "ipl", "venue_direct", "simulator"]
+    },
+    "city": { "type": "string", "minLength": 1 },
+    "venue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["venueId", "name", "branch"],
+      "properties": {
+        "venueId": { "type": ["string", "null"] },
+        "name": { "type": "string", "minLength": 1 },
+        "branch": { "type": ["string", "null"] }
+      }
+    },
+    "movie": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["movieId", "title"],
+      "properties": {
+        "movieId": { "type": ["string", "null"] },
+        "title": { "type": "string", "minLength": 1 }
+      }
+    },
+    "screening": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["screeningId", "date", "timeText", "time24h", "language", "format", "screenLabel", "layoutFingerprint"],
+      "properties": {
+        "screeningId": { "type": ["string", "null"] },
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "timeText": { "type": "string", "minLength": 1 },
+        "time24h": { "type": "string", "pattern": "^\\d{2}:\\d{2}$" },
+        "language": { "type": ["string", "null"] },
+        "format": { "type": ["string", "null"] },
+        "screenLabel": { "type": ["string", "null"] },
+        "layoutFingerprint": {
+          "type": ["string", "null"],
+          "description": "Stable hash/version of seat layout topology; null when seat map not inspected."
+        }
+      }
+    },
+    "availability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verificationState",
+        "showStatus",
+        "previousShowStatus",
+        "previousAvailableCount",
+        "currentAvailableCount",
+        "countDelta",
+        "availableSeatIds",
+        "newlyAvailableSeatIds",
+        "releaseCause",
+        "contiguousBlockVerified",
+        "priceMinPaise",
+        "feesIncluded",
+        "unknownFields"
+      ],
+      "properties": {
+        "verificationState": {
+          "type": "string",
+          "enum": ["VERIFIED", "PARTIAL_LISTING_ONLY", "UNVERIFIED_LOADING", "LAYOUT_CHANGED", "STALE", "CONFLICT", "ACCESS_DENIED", "RATE_LIMITED", "UNKNOWN"]
+        },
+        "showStatus": {
+          "type": "string",
+          "enum": ["SELECTABLE", "FAST_FILLING", "ALMOST_FULL", "SOLD_OUT", "AWAITING_SALES", "COMING_SOON", "UNAVAILABLE", "UNKNOWN"]
+        },
+        "previousShowStatus": {
+          "type": ["string", "null"],
+          "enum": ["SELECTABLE", "FAST_FILLING", "ALMOST_FULL", "SOLD_OUT", "AWAITING_SALES", "COMING_SOON", "UNAVAILABLE", "UNKNOWN", null]
+        },
+        "previousAvailableCount": { "type": ["integer", "null"], "minimum": 0 },
+        "currentAvailableCount": { "type": ["integer", "null"], "minimum": 0 },
+        "countDelta": { "type": ["integer", "null"] },
+        "availableSeatIds": {
+          "type": ["array", "null"],
+          "items": { "type": "string" },
+          "uniqueItems": true
+        },
+        "newlyAvailableSeatIds": {
+          "type": ["array", "null"],
+          "items": { "type": "string" },
+          "uniqueItems": true,
+          "description": "Set difference (current - prior) only when both snapshots are VERIFIED for identical screeningId and layoutFingerprint."
+        },
+        "seatMetadata": {
+          "type": ["array", "null"],
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "row", "ordinal", "category", "pricePaise", "section", "available"],
+            "properties": {
+              "id": { "type": "string" },
+              "row": { "type": "string" },
+              "ordinal": { "type": "integer", "minimum": 1 },
+              "category": { "type": ["string", "null"] },
+              "pricePaise": { "type": ["integer", "null"], "minimum": 0 },
+              "section": { "type": ["string", "null"] },
+              "aisleAfter": { "type": "boolean" },
+              "available": { "type": "boolean" }
+            }
+          }
+        },
+        "releaseCause": {
+          "type": "string",
+          "enum": ["CANCELLED_ORDER", "EXPIRED_HOLD", "RELEASED_BLOCK", "NEW_SHOW_OPENED", "UNKNOWN"]
+        },
+        "contiguousBlockVerified": { "type": ["boolean", "null"] },
+        "priceMinPaise": { "type": ["integer", "null"], "minimum": 0 },
+        "feesIncluded": { "type": "boolean" },
+        "unknownFields": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "retryAfterSeconds": { "type": ["integer", "null"], "minimum": 0 },
+        "httpStatus": { "type": ["integer", "null"], "minimum": 100, "maximum": 599 }
+      }
+    },
+    "presetMatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "presetId",
+        "matched",
+        "venuePriorityIndex",
+        "ambiguousShowCount",
+        "thresholdMet",
+        "requiresSeatMapCheck",
+        "reason"
+      ],
+      "properties": {
+        "presetId": { "type": "string", "minLength": 1 },
+        "matched": { "type": "boolean" },
+        "venuePriorityIndex": { "type": ["integer", "null"], "minimum": 0 },
+        "ambiguousShowCount": { "type": "integer", "minimum": 0 },
+        "thresholdMet": { "type": "boolean" },
+        "requiresSeatMapCheck": { "type": "boolean" },
+        "reason": { "type": "string" }
+      }
+    },
+    "officialRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["listingUrl", "showUrl", "externalId"],
+      "properties": {
+        "listingUrl": { "type": ["string", "null"], "format": "uri" },
+        "showUrl": { "type": ["string", "null"], "format": "uri" },
+        "externalId": { "type": ["string", "null"] }
+      }
+    },
+    "holdClaimed": {
+      "const": false,
+      "description": "An availability event never implies a seat hold or reservation."
+    }
+  }
+}

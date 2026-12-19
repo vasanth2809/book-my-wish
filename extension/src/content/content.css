@@ -1,0 +1,50 @@
+.bmw-ext-highlight-show {
+  outline: 3px solid #c1ff49 !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 4px rgba(193, 255, 73, 0.28) !important;
+  position: relative !important;
+}
+
+.bmw-ext-highlight-seat {
+  outline: 3px solid #c1ff49 !important;
+  outline-offset: 1px !important;
+  box-shadow: 0 0 8px rgba(193, 255, 73, 0.55) !important;
+}
+
+.bmw-ext-banner {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 2147483640;
+  max-width: 300px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #101112;
+  color: #faf8ef;
+  border: 1px solid rgba(193, 255, 73, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 12px;
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+.bmw-ext-banner strong {
+  color: #c1ff49;
+}
+
+.bmw-ext-banner[data-tone="warn"] {
+  border-color: rgba(245, 166, 35, 0.65);
+}
+
+.bmw-ext-banner[data-tone="warn"] strong {
+  color: #f5a623;
+}
+
+.bmw-ext-banner[data-tone="danger"] {
+  border-color: rgba(255, 107, 107, 0.7);
+}
+
+.bmw-ext-banner[data-tone="danger"] strong {
+  color: #ff6b6b;
+}

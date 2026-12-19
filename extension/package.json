@@ -1,0 +1,16 @@
+{
+  "name": "book-my-wish-extension",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "../frontend/node_modules/.bin/tsc --noEmit -p tsconfig.json",
+    "test:unit": "node build.mjs --tests && node --test dist-tests/unit.test.mjs",
+    "test:live-spa": "../frontend/.venv-demo/bin/python -u tests/test_live_spa.py",
+    "test:native": "../frontend/.venv-demo/bin/python tests/test_native_host.py",
+    "test:integration": "../frontend/.venv-demo/bin/python -u tests/test_extension.py",
+    "test:hybrid": "../frontend/.venv-demo/bin/python -u tests/test_hybrid.py",
+    "test:recovery": "../frontend/.venv-demo/bin/python -u tests/test_recovery.py"
+  }
+}

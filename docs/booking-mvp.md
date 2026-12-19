@@ -39,6 +39,97 @@ Keep Playwright for the simulator because the existing tests already cover these
 
 **Follow-up checkout rehearsal.** A short-lived localhost fixture offered one fictional film, one AMB show and one seat pair. Selenium 4.36.0 clicked the three choices and reached the mock checkout with G7 + G8 at ₹760. curl_cffi 0.17.1 retrieved the four HTML responses and verified their expected contents. This tested a static path only. It did not test the planned frontend, inventory, a real hold, an iPhone alert or payment.
 
+## Checkout speed measurements • 19 December 2026
+
+The [HTTP speed benchmark](../frontend/tests/booking_speed.py) uses `curl_cffi` 0.17.1 with `impersonate="chrome"`. Four dependent requests retrieve the listing and seat map, submit a simulated hold and verify the checkout with G7 + G8 at ₹760. The loopback server uses HTTP/1.1 keep-alive.
+
+| Connection strategy | Median / p95, no added delay (100 trials) | Median / p95, 100 ms delay per request (25 trials) | New connections during checkout |
+| --- | --- | --- | --- |
+| Fresh connection per step | 3.87 / 10.30 ms | 425.52 / 431.00 ms | 4 |
+| Shared session | 2.47 / 9.78 ms | 424.10 / 431.55 ms | 1 |
+| Prewarmed shared session | 1.90 / 7.66 ms | 421.58 / 428.49 ms | 0 |
+
+All 375 measured synthetic checkouts passed validation. Prewarming excludes one preliminary health request from the measured checkout. Once 100 ms of server processing is added to each step, server wait accounts for most of the elapsed time.
+
+Two individual GETs of the [public AMB Cinemas listing](https://in.bookmyshow.com/cinemas/hyderabad/amb-cinemas-gachibowli/buytickets/AMBH/20261220) returned HTTP 200 over HTTP/2 in 250.19 ms and 287.28 ms. The second response contained the expected cinema and film text. This measures retrieval of public listings. The HTTP client's live seat-map, hold and checkout timings remain unverified.
+
+### HTTP impersonation profile comparison
+
+An additional `curl_cffi` 0.17.1 comparison ran 30 trials per connection strategy per profile on the same local checkout fixture. It then made one public AMB Cinemas listing GET per profile, sequentially. Every public request returned HTTP 200 over HTTP/2 with the expected cinema and film text.
+
+| Profile | Local prewarmed p50 / p95 | Public listing wall time | Public listing time to first byte |
+| --- | --- | --- | --- |
+| `chrome` (Chrome 154) | 1.74 / 1.84 ms | 299.43 ms | 294.52 ms |
+| `safari` (Safari 27.0) | 1.61 / 1.76 ms | 209.58 ms | 206.06 ms |
+| `firefox` (Firefox 160) | 1.65 / 1.79 ms | 219.76 ms | 215.74 ms |
+| `edge` (Edge 101) | 1.64 / 1.93 ms | 173.59 ms | 170.80 ms |
+
+All 360 local flows passed validation. The local HTTP client overhead was comparable between the profiles. The four live measurements are individual samples, affected by connection and service latency. The installed library has no dedicated Brave target. Its browser profiles configure network behavior. Actual browser and extension performance requires a separate browser test. [Supported curl_cffi impersonation targets](https://curl-cffi.readthedocs.io/en/latest/impersonate/targets.html)
+
+### Edge profile checkout follow-up
+
+The Edge profile completed 300 additional synthetic checkouts, 100 per connection strategy. Median/p95 times were 2.38/2.72 ms for fresh connections per step, 1.66/1.89 ms for a shared session and 1.49/1.67 ms for a prewarmed session. In the prewarmed case, median stage times were 0.36 ms listing, 0.35 ms seat map, 0.40 ms simulated hold and 0.36 ms checkout.
+
+One persistent Edge-impersonated HTTP session then fetched the live [INOX GSM Mall listing](https://in.bookmyshow.com/cinemas/hyderabad/inox-gsm-mall-hyderabad/buytickets/IGMH/20261220) and the [previously observed 3:40 PM seat-layout page](https://in.bookmyshow.com/movies/hyderabad/seat-layout/ET00439706/IGMH/90715/20261220), for the English 2D screening of Avengers: Doomsday on 20 December.
+
+| Step | HTTP status | Wall time | Verified result |
+| --- | --- | --- | --- |
+| Listing GET | 200 | 192.03 ms | Cinema, film and 3:40 PM show text present in static HTML |
+| Seat-layout GET, reused connection | 200 | 75.98 ms | Initial loading page, 29,549 bytes. Film name, Executive category, ₹295 and H04 were absent in the response. |
+
+The two GETs and local verification took 280.63 ms. The seat-layout response contained the message “Please wait, while we load the seats”. Seat inventory, real hold and checkout readiness still require browser execution or an authorized booking integration. The test ended at the loading page, without a new reservation.
+
+### Chrome extension timing
+
+The [extension speed benchmark](../frontend/tests/extension_speed.py) installs a temporary Manifest V3 extension in an isolated Chrome 159 profile. Both HTTP clients made four sequential GET requests with JSON parsing on the same loopback server, following ten warm-up trials. The 100 measured trials yielded these timings.
+
+| Operation | Median | p95 |
+| --- | --- | --- |
+| curl_cffi, four requests | 1.45 ms | 1.53 ms |
+| Extension content script, four requests | 2.90 ms | 4.00 ms |
+| Content script and service worker message round trip | 0.50 ms | 1.20 ms |
+| DOM mutation to observer callback | 0.00 ms (below timer resolution) | 0.10 ms |
+
+These warm loopback results exclude browser startup, TLS, real website rendering and queue time. Both clients can process small payloads in milliseconds under these conditions.
+
+### Hybrid Edge HTTP and Chrome extension
+
+The [local Edge bridge](../extension/edge_bridge.py) now sends the extension a listing check using a persistent `curl_cffi` session. The extension checks the open official listing once when the user starts a run, then uses the existing Chrome tab to validate the rendered screening and seat map. The bridge is optional, loopback-only and authenticated by a local token.
+
+Ten complete local hybrid checkouts selected G7 + G8 and emitted one distinct handoff per trial. Median public-listing fixture retrieval was 0.92 ms (p95 3.48 ms). Start to simulated checkout was 121 ms median and 1,277 ms p95, including one slower trial. See the [hybrid test](../extension/tests/test_hybrid.py).
+
+On real BookMyShow, the configured extension and bridge matched the INOX GSM Mall listing in 203.3 ms. The extension recognized two English 2D screenings for 3:40 PM, suggested H04 at ₹295 from the accessible seat map, detected the terms approval boundary, and its Skip food button opened the contact-details checkout. The regular Chrome operator selected the confirmed screening and seat, and the cinema terms were accepted with the user's approval. The extension then displayed `HUMAN_CONTROL`, H04 and the ₹295 preliminary subtotal. Final payable amount, hold expiry and payment outcome were unverified. The complete live timing includes troubleshooting, manual UI operations and approval time, so a real end-to-end speed figure is unavailable.
+
+A [timing-only extension probe](../frontend/tests/extension_listing_probe.py) attempted one ordinary navigation to the same public AMB listing using a disposable headless Chrome profile. The site responded with HTTP 403. The extension began running at 99.2 ms after navigation, and the denial page was visible by 152.2 ms. No showtimes appeared. This measures the denial response, so the extension's real listing speed remains unverified.
+
+### Real browser checkout timing
+
+With the user's confirmation, the ordinary Chrome session proceeded through *Avengers: Doomsday* (English, 2D), INOX GSM Mall, Hyderabad, Sunday 20 December at 3:40 PM, for one ticket. The screening's first 3:40 PM entry had Executive seat H04 available at ₹295. The user approved the displayed cinema terms, the site showed seat confirmation, and checkout reached the contact-details form after skipping food.
+
+| Observed action | Time until observation |
+| --- | --- |
+| Enter cinema listing | 4.41 s |
+| Select 3:40 PM screening, seat layout loading | 2.29 s |
+| Open quantity dialog | 0.63 s |
+| Choose one ticket | 0.77 s |
+| Open seat map | 0.83 s |
+| Open accessible seat selection | 0.84 s |
+| Select H04 | 0.85 s |
+| Accept approved terms, confirmation message visible | 1.34 s |
+| Accept terms, next page first observed | 6.41 s |
+| Skip food, contact details visible | 1.76 s |
+
+These are observed interaction and UI-read durations from an assistant-operated regular browser. They include observation overhead and some elapsed time between checks. The terms approval pause and row/category selection make a full-flow duration incomparable with the HTTP benchmark. The checkout handoff occurred in the same browser. Final payable amount, hold expiry, actual payment and ticket confirmation were unverified.
+
+### Extension capabilities for the booking deck
+
+- A content script can observe DOM changes, read rendered showtimes and seat information, highlight preferred seats, verify selection and time browser milestones. [Chrome content scripts](https://developer.chrome.com/docs/extensions/develop/concepts/content-scripts)
+- A side panel can display saved wishes, timing and current checkout state beside the official site. A worker can relay state and show a desktop notification. [Side panel](https://developer.chrome.com/docs/extensions/reference/api/sidePanel), [notifications](https://developer.chrome.com/docs/extensions/reference/api/notifications)
+- Store preferences and timing records locally. Persist essential state because Chrome can suspend an idle extension service worker. [Storage](https://developer.chrome.com/docs/extensions/reference/api/storage), [service worker lifecycle](https://developer.chrome.com/docs/extensions/develop/concepts/service-workers/lifecycle)
+- Keep the existing Chrome booking tab for session continuity. Host permissions allow certain network requests from extension contexts. Server authorization, inventory and queue behavior still govern booking, and mobile handoff requires the existing viewer and alert channel. [Network requests](https://developer.chrome.com/docs/extensions/develop/concepts/network-requests)
+
+Run the benchmarks using the commands in the [rehearsal README](../frontend/tests/README.md).
+
 
 ## Confirmed preferences and limits
 
