@@ -480,6 +480,7 @@ export const bookMyShowAdapter: PlatformAdapter = {
     const shows = kind === 'LISTING' || kind === 'SHOWTIMES' ? readBmsShows(doc, url, venue, venueId) : [];
     const seats = kind === 'SEAT_MAP' ? readBmsSeats(doc) : [];
     const isLoading =
+      ((kind === 'LISTING' || kind === 'SHOWTIMES') && doc.readyState !== 'complete') ||
       (kind === 'UNKNOWN' && (/order-summary|payment/.test(url.pathname) || !bodyText.trim())) ||
       kind === 'SEAT_MAP' &&
       seats.length === 0 &&

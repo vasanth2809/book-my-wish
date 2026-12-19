@@ -437,7 +437,7 @@ export function advanceRun(
   if (run.phase !== 'RUNNING' || !run.matchedShow || !run.confirmedShowId) return;
   const actions = run.actions ??= [];
   let step: string | undefined;
-  if (listing && ((simulator && auto) || liveAuto || request === 'SELECT_SHOW')) {
+  if (listing && (simulator || !state.isLoading) && ((simulator && auto) || liveAuto || request === 'SELECT_SHOW')) {
     step = 'show';
   } else if (state.kind === 'QUANTITY' && ((simulator && auto) || liveAuto) && actions.includes(run.runId + '/show')) {
     if (!simulator && state.quantitySelected === wish.quantity) {

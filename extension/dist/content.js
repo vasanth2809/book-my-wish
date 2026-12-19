@@ -447,7 +447,7 @@
       const venueId = readVenueIdFromUrl(url);
       const shows = kind === "LISTING" || kind === "SHOWTIMES" ? readBmsShows(doc, url, venue, venueId) : [];
       const seats = kind === "SEAT_MAP" ? readBmsSeats(doc) : [];
-      const isLoading = kind === "UNKNOWN" && (/order-summary|payment/.test(url.pathname) || !bodyText.trim()) || kind === "SEAT_MAP" && seats.length === 0 && /please wait,?\s+while we load the seats|loading seats/i.test(bodyText);
+      const isLoading = (kind === "LISTING" || kind === "SHOWTIMES") && doc.readyState !== "complete" || kind === "UNKNOWN" && (/order-summary|payment/.test(url.pathname) || !bodyText.trim()) || kind === "SEAT_MAP" && seats.length === 0 && /please wait,?\s+while we load the seats|loading seats/i.test(bodyText);
       const layoutFingerprint = seats.length > 0 ? `${seats.length}:${seats[0].id}:${seats[seats.length - 1].id}` : null;
       const selectedSeatIds = [];
       for (let i = 0; i < seats.length; i++) {
@@ -1874,6 +1874,11 @@
     awaitingAction = null;
     void evaluate();
   });
+  if (document.readyState !== "complete") {
+    window.addEventListener("load", () => {
+      if (run && !restoring && !awaitingAction) void evaluate();
+    }, { once: true });
+  }
   async function restore() {
     const start = epoch();
     const context = await reportToWorker({ type: "CONTENT_GET_RUN" });

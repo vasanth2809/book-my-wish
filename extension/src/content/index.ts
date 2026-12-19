@@ -560,6 +560,11 @@ window.addEventListener('hashchange', () => {
   awaitingAction = null;
   void evaluate();
 });
+if (document.readyState !== 'complete') {
+  window.addEventListener('load', () => {
+    if (run && !restoring && !awaitingAction) void evaluate();
+  }, { once: true });
+}
 
 async function restore() {
   const start = epoch();
